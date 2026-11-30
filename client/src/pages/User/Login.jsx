@@ -29,8 +29,19 @@ const Login = () => {
       navigate("/profile");
     } catch (error) {
       console.error("Error during Google sign-up:", error);
-      setError("Failed to sign in with Google. Please try again.");
-      await signOut(auth);
+      const code = error?.code || "";
+      let msg = "Couldn't sign you in with Google. Please try again.";
+      if (code === "auth/unauthorized-domain") {
+        msg = "Sign-in isn't enabled for this site yet. Please try again later or contact support.";
+      } else if (code === "auth/popup-blocked") {
+        msg = "Your browser blocked the sign-in pop-up. Please allow pop-ups for this site and try again.";
+      } else if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        msg = "Sign-in was cancelled. Please try again.";
+      } else if (code === "auth/network-request-failed") {
+        msg = "Network error. Check your connection and try again.";
+      }
+      setError(msg);
+      try { await signOut(auth); } catch { /* ignore */ }
       localStorage.removeItem("token");
       localStorage.removeItem("uid");
     } finally {

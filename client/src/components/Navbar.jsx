@@ -82,11 +82,11 @@ const Navbar = () => {
       <button
         onClick={() => navigate("/cart")}
         aria-label="Cart"
-        className="relative w-11 h-11 rounded-full border border-line flex items-center justify-center hover:border-ink transition-colors"
+        className="relative w-10 h-10 rounded-full border border-line flex items-center justify-center hover:border-ink transition-colors"
       >
-        <ShoppingCart size={19} className="text-ink" />
+        <ShoppingCart size={18} className="text-ink" />
         {count > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-gold text-ink font-sans text-[11px] font-bold flex items-center justify-center">
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-ink font-sans text-[10px] font-bold flex items-center justify-center">
             {count}
           </span>
         )}
@@ -137,26 +137,26 @@ const Navbar = () => {
         </div>
 
         {/* Mobile / tablet — hamburger · centred wordmark · cart + avatar */}
-        <div className="lg:hidden grid grid-cols-[1fr_auto_1fr] items-center h-[72px] gap-3">
+        <div className="lg:hidden grid grid-cols-[1fr_auto_1fr] items-center h-16 gap-2">
           <div className="justify-self-start">
             <button
-              className="-ml-2 w-11 h-11 flex items-center justify-center"
+              className="-ml-2 w-10 h-10 flex items-center justify-center"
               onClick={() => setMenuOpen(true)}
               aria-label="Open menu"
             >
-              <Menu size={22} className="text-ink" />
+              <Menu size={20} className="text-ink" />
             </button>
           </div>
           <div className="justify-self-center">
-            <Wordmark size="text-[23px]" />
+            <Wordmark size="text-[19px]" />
           </div>
-          <div className="justify-self-end flex items-center gap-2.5">
+          <div className="justify-self-end flex items-center gap-2">
             <CartButton />
             {user && (
               <button
                 onClick={() => navigate("/profile")}
                 aria-label="Profile"
-                className="w-10 h-10 rounded-full border-2 border-ink text-ink font-display font-bold text-[13px] flex items-center justify-center"
+                className="w-9 h-9 rounded-full border-2 border-ink text-ink font-display font-bold text-[12px] flex items-center justify-center"
               >
                 {initials}
               </button>
