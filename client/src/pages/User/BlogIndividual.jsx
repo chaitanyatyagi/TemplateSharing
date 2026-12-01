@@ -72,7 +72,7 @@ const BlogIndividual = () => {
     return (
       <div className="min-h-screen flex flex-col bg-cream text-ink">
         <Navbar />
-        <div className="flex-1 max-w-[760px] w-full mx-auto px-5 py-12 animate-pulse">
+        <div className="flex-1 max-w-[960px] w-full mx-auto px-5 py-12 animate-pulse">
           <div className="h-10 w-3/4 bg-creamAlt mb-6" />
           <div className="h-4 bg-creamAlt mb-2" /><div className="h-4 w-5/6 bg-creamAlt" />
         </div>
@@ -108,7 +108,7 @@ const BlogIndividual = () => {
     <div className="min-h-screen flex flex-col bg-cream text-ink">
       <Navbar />
       <article className="flex-1 px-5 sm:px-8 lg:px-12 pt-8 pb-16 md:pb-28 w-full">
-        <div className="max-w-[760px] mx-auto animate-rise">
+        <div className="max-w-[960px] mx-auto animate-rise">
           <button onClick={() => navigate("/blogs")} className="flex items-center gap-2 py-2 mb-6 md:mb-10 font-medium text-sm text-muted2 hover:text-ink hover:gap-3.5 transition-all">
             <ArrowLeft size={16} /> Back to blogs
           </button>
@@ -125,14 +125,14 @@ const BlogIndividual = () => {
         </div>
 
         {hero && (
-          <div className="relative max-w-[760px] mx-auto my-8 md:my-12 aspect-[16/8] rounded-2xl border border-ink overflow-hidden bg-[repeating-linear-gradient(45deg,#EEF1F7_0_9px,#E6EAF2_9px_18px)] [animation:rise_.8s_.1s_both]">
+          <div className="relative max-w-[960px] mx-auto my-8 md:my-12 aspect-[16/8] rounded-2xl border border-ink overflow-hidden bg-[repeating-linear-gradient(45deg,#EEF1F7_0_9px,#E6EAF2_9px_18px)] [animation:rise_.8s_.1s_both]">
             {heroFailed ? <CardPlaceholder label="Article" /> : (
               <img src={hero} alt={blog.name} className="w-full h-full object-cover" onError={() => setHeroFailed(true)} />
             )}
           </div>
         )}
 
-        <div className="max-w-[760px] mx-auto">
+        <div className="max-w-[960px] mx-auto">
           <BlogContent html={blog.content} className="article" />
         </div>
       </article>
