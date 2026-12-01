@@ -50,7 +50,7 @@ body {
 }
 
 /* ---- Rich blog content (rendered HTML), Cobalt styling ---- */
-.blog-content { color: #26315A; line-height: 1.75; font-size: 19px; font-family: 'Instrument Sans', sans-serif; overflow-wrap: break-word; word-break: break-word; }
+.blog-content { color: #26315A; line-height: 1.75; font-size: 19px; font-family: 'Instrument Sans', sans-serif; overflow-wrap: break-word; }
 /* Safety: never let any pasted/authored element push the article wider than its column */
 .blog-content * { max-width: 100%; }
 .blog-content table { display: block; width: 100%; overflow-x: auto; border-collapse: collapse; }

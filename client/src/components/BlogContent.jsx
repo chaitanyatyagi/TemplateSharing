@@ -9,6 +9,14 @@
 // 0x200B zero-width space, 0xFEFF BOM -> removed.
 const normalizeHtml = (html) => {
   let s = html || "";
+  // Entity forms (what editors most often store): &nbsp; &#160; &#xa0; narrow-nbsp, figure-space
+  s = s
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#160;/g, " ")
+    .replace(/&#xa0;/gi, " ")
+    .replace(/&#8239;/g, " ")
+    .replace(/&#8199;/g, " ");
+  // Literal-character forms
   for (const code of [0xa0, 0x202f, 0x2007]) s = s.split(String.fromCharCode(code)).join(" ");
   for (const code of [0x200b, 0xfeff]) s = s.split(String.fromCharCode(code)).join("");
   return s;
