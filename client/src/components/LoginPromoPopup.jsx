@@ -30,9 +30,9 @@ const LoginPromoPopup = () => {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto">
       <div className="absolute inset-0 bg-ink/50" onClick={dismiss} />
-      <div className="relative w-full max-w-md bg-cream border border-ink rounded-2xl shadow-[12px_12px_0_#2344D0] animate-rise">
+      <div className="relative w-full max-w-md my-auto bg-cream border border-ink rounded-2xl shadow-[12px_12px_0_#2344D0] animate-rise">
         <button onClick={dismiss} aria-label="Close" className="absolute top-3 right-3 w-9 h-9 flex items-center justify-center text-muted2 hover:text-ink transition-colors">
           <X size={20} />
         </button>

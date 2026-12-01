@@ -107,11 +107,11 @@ const TemplateIndividual = () => {
                 onError={(e) => { e.currentTarget.style.opacity = 0; }} />
             </div>
             {gallery.length > 1 && (
-              <div className="flex gap-2.5">
+              <div className="flex flex-wrap gap-2.5">
                 {gallery.map((img, i) => (
                   <button key={i} onClick={() => setActive(i)}
-                    className={`w-[84px] h-[84px] rounded-xl border overflow-hidden ${active === i ? "border-ink" : "border-line opacity-70 hover:opacity-100"} transition-all`}>
-                    <img src={getTemplateImageUrl(img)} alt="" className="w-full h-full object-cover" />
+                    className={`w-[72px] h-[72px] sm:w-[84px] sm:h-[84px] rounded-xl border overflow-hidden bg-[repeating-linear-gradient(135deg,#EEF1F7_0_7px,#E6EAF2_7px_14px)] ${active === i ? "border-ink" : "border-line opacity-70 hover:opacity-100"} transition-all`}>
+                    <img src={getTemplateImageUrl(img)} alt="" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.opacity = 0; }} />
                   </button>
                 ))}
               </div>
@@ -153,7 +153,7 @@ const TemplateIndividual = () => {
         </div>
 
         {/* Details */}
-        <div className="mt-14 md:mt-24 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-x-[72px] gap-y-10 border-t border-ink pt-10">
+        <div className="mt-14 md:mt-24 grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-x-[72px] gap-y-10 border-t border-ink pt-10">
           <div>
             <div className="font-mono text-[12px] font-medium text-terracotta tracking-[.08em] mb-3.5">01</div>
             <h2 className="font-display text-[27px] mb-3.5 m-0">About this template</h2>

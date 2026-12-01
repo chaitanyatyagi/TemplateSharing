@@ -122,7 +122,7 @@ const Cart = () => {
             {items.map((item) => (
               <div key={item.templateId} className="flex flex-wrap gap-5 py-7 border-b border-line">
                 <div onClick={() => navigate(`/templates/${item.templateId}`)} className="w-[132px] aspect-[4/3] rounded-xl border border-line overflow-hidden cursor-pointer shrink-0 bg-[repeating-linear-gradient(135deg,#EEF1F7_0_7px,#E6EAF2_7px_14px)]">
-                  {item.image && <img src={item.image} alt={item.title} className="w-full h-full object-cover" />}
+                  {item.image && <img src={item.image} alt={item.title} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.opacity = 0; }} />}
                 </div>
                 <div className="flex-1 basis-[240px] min-w-0 flex flex-col gap-3.5">
                   <div className="flex justify-between gap-3">
@@ -170,7 +170,7 @@ const Cart = () => {
                   <input type="text" name="userName" placeholder="Full name" value={billing.userName} onChange={changeBilling} className={input} required />
                   <input type="email" name="userEmail" placeholder="Email" value={billing.userEmail} onChange={changeBilling} className={input} required />
                   <input type="tel" name="userPhone" placeholder="Phone number" value={billing.userPhone} onChange={changeBilling} className={input} required />
-                  <div className="grid grid-cols-2 gap-5">
+                  <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-5">
                     <input type="text" name="userCity" placeholder="City" value={billing.userCity} onChange={changeBilling} className={input} required />
                     <input type="text" name="userState" placeholder="State" value={billing.userState} onChange={changeBilling} className={input} required />
                     <input type="text" name="userCountry" placeholder="Country" value={billing.userCountry} onChange={changeBilling} className={input} required />

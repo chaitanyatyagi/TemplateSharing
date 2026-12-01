@@ -4,6 +4,7 @@ import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import ErrorState from "../../components/ErrorState";
 import BlogContent from "../../components/BlogContent";
+import CardPlaceholder from "../../components/CardPlaceholder";
 import BlogService from "../../api/blog";
 import { getServerAssetUrl } from "../../utils/assetUrl";
 import { useFavorites } from "../../context/FavoritesContext";
@@ -23,12 +24,13 @@ const BlogIndividual = () => {
   const [liked, setLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
   const [likeBusy, setLikeBusy] = useState(false);
+  const [heroFailed, setHeroFailed] = useState(false);
   const saved = isSaved(blogId);
 
   useEffect(() => {
     const run = async () => {
       try {
-        setLoading(true); setError(null);
+        setLoading(true); setError(null); setHeroFailed(false);
         const res = await BlogService.getBlogById(blogId);
         if (res.status === "Success") {
           setBlog(res.blog);
@@ -107,7 +109,7 @@ const BlogIndividual = () => {
       <Navbar />
       <article className="flex-1 px-5 sm:px-8 lg:px-12 pt-8 pb-16 md:pb-28 w-full">
         <div className="max-w-[760px] mx-auto animate-rise">
-          <button onClick={() => navigate("/blogs")} className="flex items-center gap-2 py-2 mb-10 font-medium text-sm text-muted2 hover:text-ink hover:gap-3.5 transition-all">
+          <button onClick={() => navigate("/blogs")} className="flex items-center gap-2 py-2 mb-6 md:mb-10 font-medium text-sm text-muted2 hover:text-ink hover:gap-3.5 transition-all">
             <ArrowLeft size={16} /> Back to blogs
           </button>
           <div className="font-mono text-[12px] font-medium tracking-[.1em] uppercase text-terracotta">{blog.type}</div>
@@ -123,8 +125,10 @@ const BlogIndividual = () => {
         </div>
 
         {hero && (
-          <div className="max-w-[1120px] mx-auto my-12 aspect-[16/8] rounded-2xl border border-ink overflow-hidden [animation:rise_.8s_.1s_both]">
-            <img src={hero} alt={blog.name} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.opacity = 0; }} />
+          <div className="relative max-w-[1120px] mx-auto my-8 md:my-12 aspect-[16/8] rounded-2xl border border-ink overflow-hidden bg-[repeating-linear-gradient(45deg,#EEF1F7_0_9px,#E6EAF2_9px_18px)] [animation:rise_.8s_.1s_both]">
+            {heroFailed ? <CardPlaceholder label="Article" /> : (
+              <img src={hero} alt={blog.name} className="w-full h-full object-cover" onError={() => setHeroFailed(true)} />
+            )}
           </div>
         )}
 

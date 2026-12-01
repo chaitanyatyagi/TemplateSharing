@@ -12,11 +12,11 @@ import BlogService from "../../api/blog";
 import { useAuth } from "../../context/AuthContext";
 import { useFavorites } from "../../context/FavoritesContext";
 import { getTemplateImageUrl, getServerAssetUrl } from "../../utils/assetUrl";
+import { htmlToText } from "../../utils/htmlText";
 
 const LIMIT = 4;
 const TICKER = ["Notion systems", "Financial models", "Pitch decks", "Resume kits", "Content calendars", "Dashboards", "SOP templates", "Growth playbooks"];
 
-const stripHtml = (s) => (s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 // Editorial numbered blog row (with working like/save)
 const BlogRow = ({ blog, num }) => {
@@ -39,14 +39,14 @@ const BlogRow = ({ blog, num }) => {
   const save = (e) => { e.stopPropagation(); if (!user) return gate("Log in to save blogs"); toggleSaved(blog._id); };
 
   return (
-    <article className="grid grid-cols-[minmax(40px,64px)_minmax(0,1fr)_auto] gap-x-5 gap-y-4 items-center py-6 border-b border-line">
-      <span className="font-mono text-[13px] text-faint">{num}</span>
+    <article className="grid grid-cols-[28px_minmax(0,1fr)] sm:grid-cols-[minmax(40px,64px)_minmax(0,1fr)_auto] gap-x-3 sm:gap-x-5 gap-y-4 items-center py-6 border-b border-line">
+      <span className="font-mono text-[13px] text-faint self-start sm:self-auto pt-0.5 sm:pt-0">{num}</span>
       <div onClick={() => navigate(`/blogs/${blog._id}`)} className="cursor-pointer flex flex-col gap-1.5 min-w-0 hover:translate-x-2.5 transition-transform duration-300">
         <span className="font-mono text-[11px] font-medium tracking-[.1em] uppercase text-terracotta">{blog.type}</span>
         <h3 className="font-display text-[clamp(21px,2.2vw,28px)] leading-[1.08] text-ink m-0">{blog.name}</h3>
-        <p className="text-sm text-muted2 max-w-[640px] line-clamp-1 m-0">{stripHtml(blog.content).slice(0, 120)}</p>
+        <p className="text-sm text-muted2 max-w-[640px] line-clamp-1 m-0">{htmlToText(blog.content).slice(0, 120)}</p>
       </div>
-      <div className="flex gap-1.5 items-center">
+      <div className="col-start-2 sm:col-start-auto flex gap-1.5 items-center">
         <button onClick={like} className="h-10 px-3 border border-line rounded-full flex items-center gap-1.5 font-mono text-[13px] text-bodytext hover:border-likeRed transition-colors active:scale-90">
           <Heart size={16} fill={liked ? "#B3261E" : "none"} color={liked ? "#B3261E" : "currentColor"} />{likes}
         </button>
@@ -60,7 +60,7 @@ const BlogRow = ({ blog, num }) => {
 
 const SectionHead = ({ num, label, title, subtitle, cta, onCta }) => (
   <div className="flex flex-wrap gap-x-12 gap-y-5 items-end justify-between border-b border-ink pb-7 mb-10">
-    <div className="flex-1 min-w-[280px] basis-[420px]">
+    <div className="flex-1 min-w-[min(280px,100%)] basis-[420px]">
       <div className="font-mono text-[12px] font-medium tracking-[.08em] text-terracotta mb-3.5">{num} / {label}</div>
       <h2 className="font-display text-[clamp(28px,3.6vw,42px)] leading-none tracking-[-.015em] text-ink m-0">{title}</h2>
     </div>

@@ -13,6 +13,7 @@ import TemplateService from "../../api/template";
 import FavoritesService from "../../api/favorites";
 import { getProfile, updateProfile } from "../../api/auth";
 import { getTemplateImageUrl, getServerAssetUrl } from "../../utils/assetUrl";
+import { htmlToText } from "../../utils/htmlText";
 
 const STATUS_STYLES = {
   pending: "bg-warnBg text-warnText",
@@ -144,7 +145,7 @@ const Profile = () => {
             <div className="min-w-0">
               <h1 className="font-display text-[clamp(28px,3.6vw,42px)] leading-none m-0">{profile?.name || user?.displayName || "Your profile"}</h1>
               <div className="flex flex-wrap gap-2.5 items-center mt-2">
-                <span className="text-[15px] text-muted2">{user?.email || user?.phoneNumber || "—"}</span>
+                <span className="text-[15px] text-muted2 break-all">{user?.email || user?.phoneNumber || "—"}</span>
                 <span className="font-mono text-[11px] font-medium tracking-[.08em] border border-terracotta text-terracotta px-2.5 py-0.5 rounded-full">
                   {profile?.role === "admin" ? "ADMIN" : "MEMBER"}
                 </span>
@@ -218,7 +219,7 @@ const Profile = () => {
                 const rowErr = downloadError && downloadError.key === item.key ? downloadError.message : null;
                 return (
                   <div key={item.key} className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-x-6 gap-y-3 items-center py-5 border-b border-line">
-                    <div className="col-span-2 min-w-0">
+                    <div className="col-span-full sm:col-span-2 min-w-0">
                       <p onClick={() => navigate(`/templates/${item.templateId}`)} className="font-display text-[24px] leading-[1.15] cursor-pointer hover:text-terracotta transition-colors m-0">{item.templateName}</p>
                       <p className="font-mono text-[12px] text-muted2 mt-1 m-0">{item.orderDate ? new Date(item.orderDate).toLocaleDateString() : ""}</p>
                       {rowErr ? (
@@ -259,7 +260,7 @@ const Profile = () => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-7 gap-y-10">
               {savedBlogs.map((b) => (
-                <Card key={b._id} id={b._id} title={b.name} description={(b.content || "").replace(/<[^>]+>/g, " ").slice(0, 100)} category={b.type}
+                <Card key={b._id} id={b._id} title={b.name} description={htmlToText(b.content).slice(0, 100)} category={b.type}
                   likesCount={b.likesCount || 0} isLiked={b.likedByMe || false} imageUrl={getServerAssetUrl(b.imageUrl)} useOptimizedLoading={false} />
               ))}
             </div>

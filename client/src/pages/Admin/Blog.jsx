@@ -141,7 +141,7 @@ const Blog = () => {
                 </div>
 
                 {/* Search box */}
-                <div className="flex items-center border border-line rounded-md px-3 py-2 w-full sm:w-[250px]">
+                <div className="flex items-center border border-line rounded-md px-3 py-2 w-full min-w-0 sm:w-[250px]">
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     className="h-4 w-4 text-faint"
@@ -161,7 +161,7 @@ const Blog = () => {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search blogs..."
-                    className="ml-2 w-full outline-none text-sm placeholder-faint"
+                    className="ml-2 w-full min-w-0 outline-none text-sm placeholder-faint"
                   />
                 </div>
               </div>

@@ -6,6 +6,7 @@ import Card from "../../components/blogCard";
 import ErrorState from "../../components/ErrorState";
 import BlogService from "../../api/blog";
 import { getServerAssetUrl } from "../../utils/assetUrl";
+import { htmlToText } from "../../utils/htmlText";
 
 const OPTIONS = [
   { value: "all", label: "All" },
@@ -17,7 +18,6 @@ const OPTIONS = [
   { value: "entertainment", label: "Entertainment" },
 ];
 
-const stripHtml = (s) => (s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 const Blog = () => {
   const navigate = useNavigate();
@@ -95,7 +95,7 @@ const Blog = () => {
             {loading
               ? Array.from({ length: 8 }).map((_, i) => <div key={i} className="aspect-[3/2] rounded-2xl border border-line bg-creamAlt animate-pulse" />)
               : blogs.map((b) => (
-                  <Card key={b._id} id={b._id} title={b.name} description={stripHtml(b.content).slice(0, 110) + "…"}
+                  <Card key={b._id} id={b._id} title={b.name} description={htmlToText(b.content).slice(0, 110) + "…"}
                     category={b.type} likesCount={b.likesCount || 0} isLiked={b.likedByMe || false}
                     imageUrl={getServerAssetUrl(b.imageUrl || b.imageUrls?.thumbnail)} useOptimizedLoading />
                 ))}
