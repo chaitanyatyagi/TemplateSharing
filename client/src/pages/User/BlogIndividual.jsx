@@ -125,14 +125,14 @@ const BlogIndividual = () => {
         </div>
 
         {hero && (
-          <div className="relative max-w-[1120px] mx-auto my-8 md:my-12 aspect-[16/8] rounded-2xl border border-ink overflow-hidden bg-[repeating-linear-gradient(45deg,#EEF1F7_0_9px,#E6EAF2_9px_18px)] [animation:rise_.8s_.1s_both]">
+          <div className="relative max-w-[760px] mx-auto my-8 md:my-12 aspect-[16/8] rounded-2xl border border-ink overflow-hidden bg-[repeating-linear-gradient(45deg,#EEF1F7_0_9px,#E6EAF2_9px_18px)] [animation:rise_.8s_.1s_both]">
             {heroFailed ? <CardPlaceholder label="Article" /> : (
               <img src={hero} alt={blog.name} className="w-full h-full object-cover" onError={() => setHeroFailed(true)} />
             )}
           </div>
         )}
 
-        <div className="max-w-[680px] mx-auto">
+        <div className="max-w-[760px] mx-auto">
           <BlogContent html={blog.content} className="article" />
         </div>
       </article>
