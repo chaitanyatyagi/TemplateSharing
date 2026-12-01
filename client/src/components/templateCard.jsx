@@ -5,6 +5,7 @@ import { useSnackbar } from "notistack";
 import { useCart } from "../context/CartContext";
 import { useFavorites } from "../context/FavoritesContext";
 import { useAuth } from "../context/AuthContext";
+import CardPlaceholder from "./CardPlaceholder";
 
 const TemplateCard = ({
   id = 1,
@@ -15,6 +16,7 @@ const TemplateCard = ({
   price = 0,
 }) => {
   const [added, setAdded] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const navigate = useNavigate();
   const { addItem } = useCart();
   const { isWishlisted, toggleWishlist } = useFavorites();
@@ -49,17 +51,15 @@ const TemplateCard = ({
         onClick={() => navigate(`/templates/${id}`)}
         className="relative aspect-[4/3] rounded-2xl border border-line overflow-hidden cursor-pointer bg-[repeating-linear-gradient(135deg,#EEF1F7_0_9px,#E6EAF2_9px_18px)] group-hover:-translate-y-1.5 group-hover:border-ink transition-all duration-500"
       >
-        {image ? (
+        {image && !imgError ? (
           <img
             src={image}
             alt={title}
             className="absolute inset-0 w-full h-full object-cover"
-            onError={(e) => { e.currentTarget.style.display = "none"; }}
+            onError={() => setImgError(true)}
           />
         ) : (
-          <span className="absolute inset-0 flex items-center justify-center font-mono text-[11px] text-faint tracking-[.06em]">
-            template cover
-          </span>
+          <CardPlaceholder label="Template" />
         )}
         <span className="absolute left-3 top-3 bg-gold text-ink rounded-full px-3 py-1 font-sans text-[12px] font-semibold">
           {isFree ? "Free" : `₹${price}`}

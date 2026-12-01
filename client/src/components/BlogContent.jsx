@@ -1,10 +1,24 @@
 // Renders rich HTML blog content (produced by the editor) with editorial
 // typography. Content is authored by admins only, so rendering as HTML is fine.
+
+// Pasted content (Google Docs, Word, Notion…) often joins words with
+// non-breaking / exotic spaces, which prevent line wrapping and blow the layout
+// wide on mobile. Normalize them to regular spaces so text wraps cleanly.
+// Non-destructive — applied only at render time; the stored content is untouched.
+// 0xA0 nbsp, 0x202F narrow-nbsp, 0x2007 figure-space -> regular space;
+// 0x200B zero-width space, 0xFEFF BOM -> removed.
+const normalizeHtml = (html) => {
+  let s = html || "";
+  for (const code of [0xa0, 0x202f, 0x2007]) s = s.split(String.fromCharCode(code)).join(" ");
+  for (const code of [0x200b, 0xfeff]) s = s.split(String.fromCharCode(code)).join("");
+  return s;
+};
+
 const BlogContent = ({ html, className = "" }) => {
   return (
     <div
       className={`blog-content w-full ${className}`}
-      dangerouslySetInnerHTML={{ __html: html || "" }}
+      dangerouslySetInnerHTML={{ __html: normalizeHtml(html) }}
     />
   );
 };

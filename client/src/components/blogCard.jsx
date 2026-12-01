@@ -5,6 +5,7 @@ import { useSnackbar } from "notistack";
 import { useFavorites } from "../context/FavoritesContext";
 import { useAuth } from "../context/AuthContext";
 import BlogService from "../api/blog";
+import CardPlaceholder from "./CardPlaceholder";
 
 const Card = ({
   id = 1,
@@ -18,6 +19,7 @@ const Card = ({
   useOptimizedLoading = false,
 }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const [liked, setLiked] = useState(initialIsLiked);
   const [likesCount, setLikesCount] = useState(initialLikes);
   const [likeBusy, setLikeBusy] = useState(false);
@@ -77,18 +79,20 @@ const Card = ({
         onClick={() => navigate(`/blogs/${id}`)}
         className="relative aspect-[3/2] rounded-2xl border border-line overflow-hidden cursor-pointer bg-[repeating-linear-gradient(45deg,#EEF1F7_0_9px,#E6EAF2_9px_18px)] group-hover:-translate-y-1.5 group-hover:border-ink transition-all duration-500"
       >
-        {useOptimizedLoading ? (
+        {!src || imgError ? (
+          <CardPlaceholder label="Article" />
+        ) : useOptimizedLoading ? (
           <img
             ref={imageRef}
             data-src={src}
             alt={title}
             className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${imageLoaded ? "opacity-100" : "opacity-0"}`}
             onLoad={() => setImageLoaded(true)}
-            onError={(e) => { e.currentTarget.style.display = "none"; }}
+            onError={() => setImgError(true)}
             loading="lazy"
           />
         ) : (
-          src && <img src={src} alt={title} className="absolute inset-0 w-full h-full object-cover" />
+          <img src={src} alt={title} className="absolute inset-0 w-full h-full object-cover" onError={() => setImgError(true)} />
         )}
       </div>
 
