@@ -91,16 +91,26 @@ const TemplateService = {
   // provided (templateData.template_file is a File), otherwise plain JSON.
   updateTemplate: async (templateId, templateData) => {
     try {
-      const hasFile = templateData.template_file instanceof File;
+      const hasNewCardImage = templateData.card_image instanceof File;
+      const hasNewGallery =
+        Array.isArray(templateData.template_images) &&
+        templateData.template_images.some((f) => f instanceof File);
+      const hasNewFile = templateData.template_file instanceof File;
 
-      if (hasFile) {
+      if (hasNewFile || hasNewCardImage || hasNewGallery) {
         const formData = new FormData();
         TEXT_FIELDS.forEach((field) => {
           if (templateData[field] !== undefined && templateData[field] !== null) {
             formData.append(field, templateData[field]);
           }
         });
-        formData.append("template_file", templateData.template_file);
+        if (hasNewCardImage) formData.append("card_image", templateData.card_image);
+        if (hasNewGallery) {
+          templateData.template_images.forEach((f) => {
+            if (f instanceof File) formData.append("template_images", f);
+          });
+        }
+        if (hasNewFile) formData.append("template_file", templateData.template_file);
 
         const response = await apiClient.patch(
           `/template/update/${templateId}`,
@@ -110,9 +120,9 @@ const TemplateService = {
         return response.data;
       }
 
-      // Strip any non-file template_file placeholder before sending JSON.
-      const { template_file, ...jsonData } = templateData;
-      void template_file;
+      // No new files: send JSON, stripping any file placeholders.
+      const { template_file, card_image, template_images, ...jsonData } = templateData;
+      void template_file; void card_image; void template_images;
       const response = await apiClient.patch(
         `/template/update/${templateId}`,
         jsonData

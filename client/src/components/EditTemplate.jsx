@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Trash2, CheckCircle2, ArrowLeft, UploadCloud, FileText } from "lucide-react";
+import { Trash2, CheckCircle2, ArrowLeft, UploadCloud, FileText, X, ImagePlus } from "lucide-react";
 import TemplateService from "../api/template";
+import CardPlaceholder from "./CardPlaceholder";
 import { getTemplateImageUrl } from "../utils/assetUrl";
 
 const initialFormData = {
@@ -20,7 +21,11 @@ const initialFormData = {
 const EditTemplate = ({ setActiveMenu }) => {
   const [templateId, setTemplateId] = useState(null);
   const [formData, setFormData] = useState(initialFormData);
-  const [cardImagePreview, setCardImagePreview] = useState("");
+  const [cardImagePreview, setCardImagePreview] = useState(""); // existing card image URL
+  const [cardImageFile, setCardImageFile] = useState(null);     // new card image (File)
+  const [cardImgError, setCardImgError] = useState(false);
+  const [existingGallery, setExistingGallery] = useState([]);   // existing template_images filenames
+  const [galleryFiles, setGalleryFiles] = useState([]);         // new gallery images (File[])
   const [currentFileName, setCurrentFileName] = useState("");
   const [templateFile, setTemplateFile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -57,7 +62,8 @@ const EditTemplate = ({ setActiveMenu }) => {
             template_subcategory: t.template_subcategory || "",
             status: t.status || "published",
           });
-          setCardImagePreview(getTemplateImageUrl(t.card_image));
+          setCardImagePreview(t.card_image ? getTemplateImageUrl(t.card_image) : "");
+          setExistingGallery(Array.isArray(t.template_images) ? t.template_images : []);
           setCurrentFileName(t.template_file_original || "");
         } else {
           setError(response.message || "Failed to fetch template");
@@ -93,6 +99,20 @@ const EditTemplate = ({ setActiveMenu }) => {
     if (file) setTemplateFile(file);
   };
 
+  const handleCardImageSelect = (e) => {
+    const file = e.target.files[0];
+    if (file) { setCardImageFile(file); setCardImgError(false); }
+    e.target.value = "";
+  };
+
+  const handleGallerySelect = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length) setGalleryFiles((prev) => [...prev, ...files].slice(0, 5));
+    e.target.value = "";
+  };
+
+  const removeGalleryFile = (idx) => setGalleryFiles((prev) => prev.filter((_, i) => i !== idx));
+
   const handleCancel = () => setActiveMenu("Template");
 
   const handleSubmit = async (status) => {
@@ -106,12 +126,14 @@ const EditTemplate = ({ setActiveMenu }) => {
       setError(null);
       setSuccess(null);
 
-      const base = {
+      const payload = {
         ...formData,
         status,
         price: isFree ? 0 : formData.price,
       };
-      const payload = templateFile ? { ...base, template_file: templateFile } : base;
+      if (templateFile) payload.template_file = templateFile;
+      if (cardImageFile) payload.card_image = cardImageFile;
+      if (galleryFiles.length) payload.template_images = galleryFiles;
       const response = await TemplateService.updateTemplate(templateId, payload);
 
       if (response.status === "Success") {
@@ -307,17 +329,71 @@ const EditTemplate = ({ setActiveMenu }) => {
         </div>
 
         <div className="lg:w-1/3 flex flex-col gap-3">
+          {/* Card Image — click to replace */}
           <label className="text-ink font-semibold">Card Image</label>
-          <div className="w-full min-h-40 border-2 border-dashed border-ink bg-cream rounded-md flex items-center justify-center overflow-hidden">
-            {cardImagePreview ? (
-              <img src={cardImagePreview} alt="Card" className="max-w-full max-h-40 object-contain" />
+          <div
+            className="relative w-full h-44 border-2 border-dashed border-ink bg-cream rounded-md overflow-hidden flex items-center justify-center cursor-pointer hover:bg-creamAlt transition group"
+            onClick={() => document.getElementById("edit-card-image-upload").click()}
+          >
+            {cardImageFile ? (
+              <img src={URL.createObjectURL(cardImageFile)} alt="New card" className="w-full h-full object-cover" />
+            ) : cardImagePreview && !cardImgError ? (
+              <img src={cardImagePreview} alt="Card" className="w-full h-full object-cover" onError={() => setCardImgError(true)} />
             ) : (
-              <p className="text-sm text-faint px-3 text-center">No image</p>
+              <CardPlaceholder label="Template" />
             )}
+            <div className="absolute inset-0 bg-ink/0 group-hover:bg-ink/40 transition flex items-center justify-center opacity-0 group-hover:opacity-100">
+              <span className="flex items-center gap-2 text-white font-semibold text-sm"><ImagePlus size={18} /> Change image</span>
+            </div>
+            <input id="edit-card-image-upload" type="file" accept="image/*" onChange={handleCardImageSelect} className="hidden" />
           </div>
-          <p className="text-xs text-muted2">
-            Images can't be changed here yet — delete and recreate the template to change images.
-          </p>
+          {cardImageFile ? (
+            <button type="button" onClick={() => setCardImageFile(null)} className="text-xs text-likeRed self-start -mt-1">
+              Cancel — keep current image
+            </button>
+          ) : (
+            <p className="text-xs text-muted2 -mt-1">Click the image to replace it (JPG, PNG, WebP).</p>
+          )}
+
+          {/* Gallery images — shown on the template detail page */}
+          <label className="text-ink font-semibold mt-1">Gallery Images ({galleryFiles.length ? `${galleryFiles.length} new` : `${existingGallery.length} current`}/5)</label>
+          {galleryFiles.length === 0 && existingGallery.length > 0 && (
+            <div className="grid grid-cols-3 gap-2">
+              {existingGallery.map((fn, i) => (
+                <div key={i} className="aspect-square rounded-md border border-line overflow-hidden bg-creamAlt">
+                  <img src={getTemplateImageUrl(fn)} alt={`Gallery ${i + 1}`} className="w-full h-full object-cover"
+                    onError={(e) => { e.currentTarget.style.opacity = 0; }} />
+                </div>
+              ))}
+            </div>
+          )}
+          {galleryFiles.length > 0 && (
+            <div className="grid grid-cols-3 gap-2">
+              {galleryFiles.map((file, idx) => (
+                <div key={idx} className="relative aspect-square rounded-md border border-ink overflow-hidden group">
+                  <img src={URL.createObjectURL(file)} alt={`New ${idx + 1}`} className="w-full h-full object-cover" />
+                  <button type="button" onClick={() => removeGalleryFile(idx)}
+                    className="absolute top-0.5 right-0.5 bg-black/60 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition">
+                    <X size={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div
+            className="w-full min-h-16 border-2 border-dashed border-ink bg-cream rounded-md flex flex-col items-center justify-center text-faint text-sm text-center px-3 py-3 cursor-pointer hover:bg-creamAlt transition"
+            onClick={() => document.getElementById("edit-gallery-upload").click()}
+          >
+            <UploadCloud className="mb-1 text-faint" size={22} />
+            <p className="font-medium">{existingGallery.length ? "Upload new gallery images" : "Add gallery images"} (up to 5)</p>
+            <input id="edit-gallery-upload" type="file" accept="image/*" multiple onChange={handleGallerySelect} className="hidden" />
+          </div>
+          {galleryFiles.length > 0 && (
+            <p className="text-xs text-muted2 -mt-1">
+              These {galleryFiles.length} image{galleryFiles.length > 1 ? "s" : ""} will <b>replace</b> the current gallery on save.{" "}
+              <button type="button" onClick={() => setGalleryFiles([])} className="text-likeRed underline">Clear</button>
+            </p>
+          )}
 
           {/* Deliverable File */}
           <label className="text-ink font-semibold mt-2">Deliverable File</label>

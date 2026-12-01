@@ -46,6 +46,14 @@ const buildTemplateFileName = (originalname) => {
   return `tf-${Date.now()}-${safe}`;
 };
 
+// Unique, filesystem-safe name for a public template image. The timestamp +
+// random suffix prevents two uploads (or two templates) with the same original
+// filename from overwriting each other, and busts the browser cache on replace.
+const safeImgName = (prefix, originalname) => {
+  const safe = String(originalname).replace(/[^a-zA-Z0-9._-]/g, "_");
+  return `${prefix}-${Date.now()}-${Math.round(Math.random() * 1e4)}-${safe}`;
+};
+
 exports.resizeImages = async (req, res, next) => {
   if (!req.files) return next();
 
@@ -59,7 +67,7 @@ exports.resizeImages = async (req, res, next) => {
 
   if (req.files["card_image"]) {
     const mainImage = req.files["card_image"][0];
-    mainImage.filename = `cover-${mainImage.originalname}`;
+    mainImage.filename = safeImgName("cover", mainImage.originalname);
     await Jimp.read(mainImage.buffer)
       .then((image) => {
         return image
@@ -76,7 +84,7 @@ exports.resizeImages = async (req, res, next) => {
   if (req.files["template_images"]) {
     await Promise.all(
       req.files["template_images"].map(async (file, index) => {
-        file.filename = `template-${index}-${file.originalname}`;
+        file.filename = safeImgName(`template-${index}`, file.originalname);
         await Jimp.read(file.buffer)
           .then((image) => {
             return image
@@ -283,6 +291,9 @@ exports.updateTemplate = async (req, res) => {
   try {
     const { templateId } = req.params;
     const updateData = { ...req.body };
+    // Images are only ever set from uploaded files, never from a text field.
+    delete updateData.card_image;
+    delete updateData.template_images;
 
     if (updateData.template_tags !== undefined && !Array.isArray(updateData.template_tags)) {
       updateData.template_tags = String(updateData.template_tags)
@@ -312,6 +323,20 @@ exports.updateTemplate = async (req, res) => {
       updateData.template_file_original = f.originalname;
     }
 
+    // Replace images if new ones were uploaded (resizeImages already wrote them
+    // to disk and set file.filename). Collect the old image files to clean up.
+    const oldImagesToRemove = [];
+    if (req.files && req.files["card_image"]) {
+      const existing = await Template.findById(templateId).select("card_image");
+      if (existing && existing.card_image) oldImagesToRemove.push(existing.card_image);
+      updateData.card_image = req.files["card_image"][0].filename;
+    }
+    if (req.files && req.files["template_images"]) {
+      const existing = await Template.findById(templateId).select("template_images");
+      if (existing && existing.template_images?.length) oldImagesToRemove.push(...existing.template_images);
+      updateData.template_images = req.files["template_images"].map((f) => f.filename);
+    }
+
     const updatedTemplate = await Template.findByIdAndUpdate(
       templateId,
       updateData,
@@ -321,6 +346,20 @@ exports.updateTemplate = async (req, res) => {
     if (updatedTemplate && oldFileToRemove) {
       const oldPath = path.join(templateFilesDir, oldFileToRemove);
       if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+    }
+    // Remove replaced images that the template no longer references.
+    if (updatedTemplate && oldImagesToRemove.length) {
+      const stillUsed = new Set(
+        [updatedTemplate.card_image, ...(updatedTemplate.template_images || [])].filter(Boolean)
+      );
+      oldImagesToRemove.forEach((fn) => {
+        if (fn && !stillUsed.has(fn)) {
+          const p = path.join(templatesDir, fn);
+          if (fs.existsSync(p)) {
+            try { fs.unlinkSync(p); } catch (e) { console.warn("Image cleanup failed:", fn, e.message); }
+          }
+        }
+      });
     }
     if (!updatedTemplate) {
       return res
