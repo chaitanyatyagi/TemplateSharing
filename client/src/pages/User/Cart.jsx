@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Trash2, ShoppingCart, CheckCircle2, ArrowLeft, Download, ShieldCheck, AlertCircle, ArrowRight } from "lucide-react";
+import { Trash2, ShoppingCart, CheckCircle2, XCircle, ArrowLeft, Download, ShieldCheck, AlertCircle, ArrowRight, RefreshCw } from "lucide-react";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { useCart } from "../../context/CartContext";
@@ -17,10 +17,24 @@ const Cart = () => {
   const { items, removeItem, clear } = useCart();
   const { subtotal, gst, platformFee, total, paidUnits } = computeOrderTotals(items);
 
-  const [step, setStep] = useState("cart"); // cart | checkout | success
+  const [step, setStep] = useState("cart"); // cart | checkout | success | failed
   const [billing, setBilling] = useState(emptyBilling);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState(null);
+  const [failInfo, setFailInfo] = useState({ message: "", reference: "" });
+  const [paidSuccess, setPaidSuccess] = useState(false);
+  const [redirectIn, setRedirectIn] = useState(5);
+
+  // After a final outcome, count down and auto-redirect: success → profile
+  // (to download purchases), failure → home (cart is kept so they can retry).
+  useEffect(() => {
+    if (step !== "success" && step !== "failed") return;
+    setRedirectIn(5);
+    const dest = step === "success" ? "/profile" : "/";
+    const tick = setInterval(() => setRedirectIn((n) => Math.max(0, n - 1)), 1000);
+    const to = setTimeout(() => navigate(dest), 5000);
+    return () => { clearInterval(tick); clearTimeout(to); };
+  }, [step, navigate]);
 
   useEffect(() => {
     if (!user) return;
@@ -62,15 +76,16 @@ const Cart = () => {
         try {
           setPlacing(true); setError(null);
           const res = await OrderService.verifyPayment({ orderId: order._id, razorpay_order_id: rp.razorpay_order_id, razorpay_payment_id: rp.razorpay_payment_id, razorpay_signature: rp.razorpay_signature });
-          if (res.status === "Success") { clear(); setStep("success"); }
-          else setError(res.message || "Payment verification failed. Check your profile for status.");
-        } catch (err) { setError(err.message || "Payment verification failed. Check your profile for status."); }
-        finally { setPlacing(false); }
+          if (res.status === "Success") { clear(); setPaidSuccess(true); setStep("success"); }
+          else { setFailInfo({ message: res.message || "We couldn't verify your payment.", reference: order.orderId }); setStep("failed"); }
+        } catch (err) {
+          setFailInfo({ message: err.message || "We couldn't verify your payment.", reference: order.orderId }); setStep("failed");
+        } finally { setPlacing(false); }
       },
-      modal: { ondismiss: async () => { setPlacing(false); try { await OrderService.markPaymentFailed(order._id); } catch { /* ignore */ } setError("Payment cancelled — saved as 'failed' in your profile. You can try again."); } },
+      modal: { ondismiss: async () => { setPlacing(false); try { await OrderService.markPaymentFailed(order._id); } catch { /* ignore */ } setFailInfo({ message: "You closed the payment window before it completed.", reference: order.orderId }); setStep("failed"); } },
     };
     const obj = new window.Razorpay(options);
-    obj.on("payment.failed", async (resp) => { setPlacing(false); try { await OrderService.markPaymentFailed(order._id); } catch { /* ignore */ } setError(resp?.error?.description || "Payment failed — saved as 'failed' in your profile."); });
+    obj.on("payment.failed", async (resp) => { setPlacing(false); try { await OrderService.markPaymentFailed(order._id); } catch { /* ignore */ } setFailInfo({ message: resp?.error?.description || "The payment could not be processed.", reference: order.orderId }); setStep("failed"); });
     obj.open();
   };
 
@@ -81,7 +96,7 @@ const Cart = () => {
       const orderItems = items.map((i) => ({ templateId: i.templateId, quantity: i.quantity }));
       const res = await OrderService.createOrder(orderItems, billing);
       if (res.status !== "Success") { setError(res.message || "Failed to place order"); return; }
-      if (!res.requiresPayment) { clear(); setStep("success"); return; }
+      if (!res.requiresPayment) { clear(); setPaidSuccess(false); setStep("success"); return; }
       openRazorpay(res.order, res.razorpay);
     } catch (err) { setError(err.message || "Failed to place order"); }
     finally { setPlacing(false); }
@@ -94,13 +109,36 @@ const Cart = () => {
       <div className="min-h-screen flex flex-col bg-cream text-ink">
         <Navbar />
         <div className="flex-1 flex flex-col items-center justify-center text-center px-5 gap-[18px] animate-rise">
-          <div className="w-[84px] h-[84px] rounded-full border border-successGreen flex items-center justify-center"><CheckCircle2 size={40} className="text-successGreen" /></div>
-          <h2 className="font-display text-[clamp(32px,4vw,46px)] leading-none m-0">Order placed successfully!</h2>
-          <p className="max-w-[440px] text-bodytext m-0">Your templates are on the way to your inbox. You can download them anytime from your profile.</p>
+          <div className="w-[84px] h-[84px] rounded-full bg-okBg border border-successGreen flex items-center justify-center"><CheckCircle2 size={40} className="text-successGreen" /></div>
+          <h2 className="font-display text-[clamp(32px,4vw,46px)] leading-none m-0">{paidSuccess ? "Payment successful!" : "Order confirmed!"}</h2>
+          <p className="max-w-[440px] text-bodytext m-0">Your order is confirmed. Your templates are on the way to your inbox and ready to download from your profile.</p>
           <div className="flex flex-wrap gap-3 justify-center mt-2">
             <button onClick={() => navigate("/profile")} className="h-[54px] px-6 rounded-full bg-ink text-cream font-semibold hover:bg-terracotta transition-colors">View my downloads</button>
             <button onClick={() => navigate("/templates")} className="h-[54px] px-6 rounded-full border border-ink font-semibold hover:bg-ink hover:text-cream transition-colors">Continue shopping</button>
           </div>
+          <p className="font-mono text-[12px] text-muted2 mt-1.5">Taking you to your downloads in {redirectIn}s…</p>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (step === "failed") {
+    return (
+      <div className="min-h-screen flex flex-col bg-cream text-ink">
+        <Navbar />
+        <div className="flex-1 flex flex-col items-center justify-center text-center px-5 gap-[18px] animate-rise">
+          <div className="w-[84px] h-[84px] rounded-full bg-errBg border border-errBorder flex items-center justify-center"><XCircle size={40} className="text-err" /></div>
+          <h2 className="font-display text-[clamp(32px,4vw,46px)] leading-none m-0">Payment didn't go through</h2>
+          <p className="max-w-[460px] text-bodytext m-0">{failInfo.message} You haven't been charged, and your cart has been saved so you can try again.</p>
+          {failInfo.reference && (
+            <div className="font-mono text-[12px] text-muted2 bg-paper border border-line rounded-full px-4 py-1.5">Reference: {failInfo.reference}</div>
+          )}
+          <div className="flex flex-wrap gap-3 justify-center mt-2">
+            <button onClick={() => { setError(null); setStep("checkout"); }} className="h-[54px] px-6 rounded-full bg-terracotta text-cream font-semibold flex items-center gap-2 hover:bg-ink transition-colors"><RefreshCw size={17} /> Try again</button>
+            <button onClick={() => navigate("/")} className="h-[54px] px-6 rounded-full border border-ink font-semibold hover:bg-ink hover:text-cream transition-colors">Go to home</button>
+          </div>
+          <p className="font-mono text-[12px] text-muted2 mt-1.5">Taking you home in {redirectIn}s…</p>
         </div>
         <Footer />
       </div>
