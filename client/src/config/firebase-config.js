@@ -2,13 +2,13 @@ import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider} from "firebase/auth"
 
 const firebaseConfig = {
-  apiKey: "AIzaSyC4pT1AeetNsWJR2RJs1-1RKq0UA9SeS64",
-  authDomain: "amit-dev-f8f1a.firebaseapp.com",
-  projectId: "amit-dev-f8f1a",
-  storageBucket: "amit-dev-f8f1a.firebasestorage.app",
-  messagingSenderId: "38174103846",
-  appId: "1:38174103846:web:032f669571daef30c149e7",
-  measurementId: "G-ZF3B8YWJ0E"
+  apiKey: "AIzaSyBTC7ymTTIcXxVqRM4ZT7sxrqHwqbiooSc",
+  authDomain: "smarttemp-23c82.firebaseapp.com",
+  projectId: "smarttemp-23c82",
+  storageBucket: "smarttemp-23c82.firebasestorage.app",
+  messagingSenderId: "191593381101",
+  appId: "1:191593381101:web:729d750647fc446566a0e4",
+  measurementId: "G-QGMMBDCEEF"
 };
 
 // Initialize Firebase
