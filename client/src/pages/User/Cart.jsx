@@ -7,13 +7,15 @@ import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
 import { getProfile } from "../../api/auth";
 import OrderService from "../../api/order";
+import { computeOrderTotals } from "../../utils/pricing";
 
 const emptyBilling = { userName: "", userEmail: "", userPhone: "", userCity: "", userState: "", userCountry: "India", userZip: "" };
 
 const Cart = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { items, removeItem, clear, subtotal } = useCart();
+  const { items, removeItem, clear } = useCart();
+  const { subtotal, gst, platformFee, total, paidUnits } = computeOrderTotals(items);
 
   const [step, setStep] = useState("cart"); // cart | checkout | success
   const [billing, setBilling] = useState(emptyBilling);
@@ -31,8 +33,23 @@ const Cart = () => {
     }).catch((e) => console.error(e));
   }, [user]);
 
-  const total = subtotal;
   const changeBilling = (e) => setBilling((p) => ({ ...p, [e.target.name]: e.target.value }));
+
+  // Shared price breakdown rows (GST + platform fee only shown on paid orders).
+  const breakdown = (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex justify-between text-sm text-muted2"><span>Subtotal</span><span className="font-mono text-ink">₹{subtotal.toFixed(2)}</span></div>
+      {total > 0 && (
+        <>
+          <div className="flex justify-between text-sm text-muted2"><span>GST (18%)</span><span className="font-mono text-ink">₹{gst.toFixed(2)}</span></div>
+          <div className="flex justify-between text-sm text-muted2">
+            <span>Platform fee <span className="text-faint">(₹{3} × {paidUnits})</span></span>
+            <span className="font-mono text-ink">₹{platformFee.toFixed(2)}</span>
+          </div>
+        </>
+      )}
+    </div>
+  );
 
   const openRazorpay = (order, rzp) => {
     if (!window.Razorpay) { setError("Payment library failed to load. Please refresh and try again."); return; }
@@ -145,7 +162,7 @@ const Cart = () => {
             {step === "cart" ? (
               <>
                 <h2 className="font-display text-[25px] m-0">Order summary</h2>
-                <div className="flex justify-between text-sm text-muted2"><span>Subtotal</span><span className="font-mono">₹{subtotal.toFixed(2)}</span></div>
+                {breakdown}
                 <div className="flex justify-between items-baseline border-t border-ink pt-4"><span className="font-semibold">Total</span><span className="font-display text-[40px] leading-none">{total <= 0 ? "Free" : `₹${total.toFixed(2)}`}</span></div>
                 <button onClick={() => setStep("checkout")} className="h-14 rounded-full bg-ink text-cream font-semibold flex items-center justify-center gap-2.5 hover:bg-terracotta hover:gap-4 active:scale-[.98] transition-all">Proceed to checkout <ArrowRight size={17} /></button>
                 <div className="flex flex-col gap-2.5 border-t border-line pt-4 text-sm text-bodytext">
@@ -176,6 +193,7 @@ const Cart = () => {
                     <input type="text" name="userCountry" placeholder="Country" value={billing.userCountry} onChange={changeBilling} className={input} required />
                     <input type="text" name="userZip" placeholder="ZIP / Postal code" value={billing.userZip} onChange={changeBilling} className={input} required />
                   </div>
+                  <div className="pt-1">{breakdown}</div>
                   <div className="flex justify-between items-baseline border-t border-ink pt-4"><span className="font-semibold">Total</span><span className="font-display text-[40px] leading-none">{total <= 0 ? "Free" : `₹${total.toFixed(2)}`}</span></div>
                   <button type="submit" disabled={placing} className="h-14 rounded-full bg-terracotta text-paper font-semibold hover:bg-ink active:scale-[.98] transition-all disabled:opacity-60">
                     {placing ? "Processing…" : total <= 0 ? "Get it free" : `Pay ₹${total.toFixed(2)}`}

@@ -4,6 +4,10 @@ const Order = require("../model/orderModel");
 const Template = require("../model/templateModel");
 const { sendPurchaseEmail } = require("../utils/email");
 
+// Order charges: 18% GST on the paid subtotal + ₹3 platform fee per paid item.
+const GST_RATE = 0.18;
+const PLATFORM_FEE_PER_ITEM = 3;
+
 // Lazily build the Razorpay client from env keys. Returns null if not configured.
 let razorpayInstance = null;
 function getRazorpay() {
@@ -72,7 +76,8 @@ exports.createOrder = async (req, res) => {
     const templateMap = new Map(templates.map((t) => [t._id.toString(), t]));
 
     const orderItems = [];
-    let orderAmount = 0;
+    let subtotal = 0;
+    let paidUnits = 0;
     for (const item of items) {
       const template = templateMap.get(item.templateId);
       if (!template) {
@@ -82,12 +87,21 @@ exports.createOrder = async (req, res) => {
       // Free templates are always priced 0 (authoritative, server-side).
       const price = template.template_type === "free" ? 0 : Number(template.price) || 0;
       orderItems.push({ templateId: template._id.toString(), templateName: template.name, price, quantity });
-      orderAmount += price * quantity;
+      if (price > 0) { subtotal += price * quantity; paidUnits += quantity; }
     }
+
+    // Charges: 18% GST on the paid subtotal + ₹3 platform fee per paid item unit.
+    // Free-only orders stay ₹0 (no GST, no platform fee, no payment).
+    const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+    subtotal = round2(subtotal);
+    const gst = round2(subtotal * GST_RATE);
+    const platformFee = paidUnits * PLATFORM_FEE_PER_ITEM;
+    const orderAmount = round2(subtotal + gst + platformFee);
 
     const orderId = `ORDER-${Date.now()}`;
     const baseFields = {
-      orderId, items: orderItems, userId: req.userId, orderAmount,
+      orderId, items: orderItems, userId: req.userId,
+      subtotal, gst, platformFee, orderAmount,
       userEmail, userPhone, userName, userCity, userState, userCountry, userZip,
     };
 
