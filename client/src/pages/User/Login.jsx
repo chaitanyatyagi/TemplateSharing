@@ -26,6 +26,12 @@ const Login = () => {
       const data = await signInWithPopup(auth, googleProvider);
       const response = await googleSignup(data.user.email, data.user.displayName, data.user.uid);
       console.log("User registered successfully:", response);
+      // The server may have just granted admin via a custom claim; refresh the
+      // token so the new claim is present immediately (no manual re-login).
+      try {
+        const fresh = await auth.currentUser?.getIdToken(true);
+        if (fresh) localStorage.setItem("token", fresh);
+      } catch { /* ignore */ }
       navigate("/profile");
     } catch (error) {
       console.error("Error during Google sign-up:", error);

@@ -22,14 +22,26 @@ export const AuthProvider = ({ children }) => {
           localStorage.setItem("token", authUser.accessToken);
           localStorage.setItem("uid", authUser.uid);
 
-          // Check if user is admin
+          // Check if user is admin. The admin claim may have just been granted
+          // server-side on first sign-in, so the current token can be stale —
+          // if the check fails, force-refresh the token once and retry.
+          let adminOk = false;
           try {
             const response = await admin();
-            setIsAdmin(response.status === "Success");
+            adminOk = response.status === "Success";
           } catch (adminError) {
-            console.log("User is not an admin:", adminError);
-            setIsAdmin(false);
+            console.log("Admin check failed, refreshing token and retrying:", adminError?.message);
+            try {
+              const fresh = await authUser.getIdToken(true);
+              localStorage.setItem("token", fresh);
+              const retry = await admin();
+              adminOk = retry.status === "Success";
+            } catch (retryError) {
+              console.log("User is not an admin:", retryError?.message);
+              adminOk = false;
+            }
           }
+          setIsAdmin(adminOk);
 
           // Get user profile from Firebase
           const userProfile = {
