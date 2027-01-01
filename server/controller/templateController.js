@@ -11,8 +11,8 @@ const fs = require("fs");
 // are stored as-is; aspect ratio is ALWAYS preserved (no cropping here) — the
 // 4:3 framing happens purely in CSS so a correctly-proportioned upload is shown
 // whole. Recommended upload ratio for template cover + gallery images: 4:3.
-const TEMPLATE_IMAGE_MAX_WIDTH = 1600;
-const TEMPLATE_IMAGE_QUALITY = 88;
+const TEMPLATE_IMAGE_MAX_WIDTH = 2000;
+const TEMPLATE_IMAGE_QUALITY = 92;
 
 const templatesDir = path.join(__dirname, "../public/templates");
 // Private directory for the actual downloadable deliverables. NOT served by

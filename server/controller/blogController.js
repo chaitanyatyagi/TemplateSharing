@@ -91,8 +91,8 @@ exports.processAndOptimizeImages = async (req, res, next) => {
       // correctly-proportioned upload is shown whole. Recommended upload: 16:9.
       sharp(req.file.buffer)
         .rotate()
-        .resize(1600, null, { withoutEnlargement: true })
-        .webp({ quality: 85 })
+        .resize(2000, null, { withoutEnlargement: true })
+        .webp({ quality: 90 })
         .toFile(path.join(blogsDir, `${filename}-medium.webp`))
         .then(() => console.log("Medium WebP saved"))
         .catch(err => {
@@ -104,8 +104,8 @@ exports.processAndOptimizeImages = async (req, res, next) => {
       // so blog cards show the whole image, framed to 16:9 by CSS.
       sharp(req.file.buffer)
         .rotate()
-        .resize(900, null, { withoutEnlargement: true })
-        .webp({ quality: 82 })
+        .resize(1000, null, { withoutEnlargement: true })
+        .webp({ quality: 85 })
         .toFile(path.join(blogsDir, `${filename}-thumbnail.webp`))
         .then(() => console.log("Thumbnail WebP saved"))
         .catch(err => {
