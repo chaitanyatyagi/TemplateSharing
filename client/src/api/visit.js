@@ -1,9 +1,9 @@
 import apiClient from "../utils/apiClient";
 
 const VISITOR_KEY = "st_visitor_id";
-const SESSION_KEY = "st_visit_recorded";
 
 // Stable anonymous id for this browser (created once, kept in localStorage).
+// Drives the "unique visitors" count — the same browser always reuses this id.
 const getVisitorId = () => {
   try {
     let id = localStorage.getItem(VISITOR_KEY);
@@ -19,12 +19,11 @@ const getVisitorId = () => {
   }
 };
 
-// Records one visit per browser session. Fire-and-forget: never blocks or
-// surfaces errors to the user.
+// Records one view per page load. Total views = every load/refresh; unique
+// visitors = distinct visitorId. Fire-and-forget: never blocks or surfaces
+// errors to the user.
 export const recordVisit = async () => {
   try {
-    if (sessionStorage.getItem(SESSION_KEY)) return;
-    sessionStorage.setItem(SESSION_KEY, "1");
     await apiClient.post("/visit", { visitorId: getVisitorId() });
   } catch {
     // Ignore — visit tracking must never disrupt the app.
