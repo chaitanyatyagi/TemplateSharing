@@ -77,7 +77,7 @@ const Card = ({
     <article className="flex flex-col gap-3 group">
       <div
         onClick={() => navigate(`/blogs/${id}`)}
-        className="relative aspect-[3/2] rounded-2xl border border-line overflow-hidden cursor-pointer bg-[repeating-linear-gradient(45deg,#EEF1F7_0_9px,#E6EAF2_9px_18px)] group-hover:-translate-y-1.5 group-hover:border-ink transition-all duration-500"
+        className="relative aspect-[16/9] rounded-2xl border border-line overflow-hidden cursor-pointer bg-[repeating-linear-gradient(45deg,#EEF1F7_0_9px,#E6EAF2_9px_18px)] group-hover:-translate-y-1.5 group-hover:border-ink transition-all duration-500"
       >
         {!src || imgError ? (
           <CardPlaceholder label="Article" />

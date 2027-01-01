@@ -25,8 +25,8 @@ const orderSchema = new mongoose.Schema({
     },
     subtotal:Number,      // sum of paid item prices (free items = 0)
     gst:Number,           // 18% of subtotal
-    platformFee:Number,   // ₹3 per paid item unit
-    orderAmount:Number,   // final charged total = subtotal + gst + platformFee
+    platformFee:Number,   // deprecated: always 0 (kept for legacy orders)
+    orderAmount:Number,   // final charged total = subtotal + gst
     paymentMethod:{
         type:String,
         enum:["credit_card","debit_card","paypal","razorpay","free"],

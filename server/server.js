@@ -11,6 +11,7 @@ const orderRouter = require("./routes/orderRouter.js");
 const blogRouter = require("./routes/blogRouter.js");
 const contactRouter = require("./routes/contactRouter.js");
 const newsletterRouter = require("./routes/newsletterRouter.js");
+const visitRouter = require("./routes/visitRouter.js");
 
 dotenv.config({ path: "./.env" });
 const NODE_ENV = process.env.NODE_ENV || "development";
@@ -86,6 +87,7 @@ app.use("/api/order", orderRouter);
 app.use("/api/blog", blogRouter);
 app.use("/api/contact", contactRouter);
 app.use("/api/newsletter", newsletterRouter);
+app.use("/api/visit", visitRouter);
 app.all("/*path", (req, res) => {
   res.status(404).json({
     message: `Can't find ${req.originalUrl} on this server!`,

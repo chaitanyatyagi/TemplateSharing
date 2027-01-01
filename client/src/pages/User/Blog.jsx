@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
@@ -8,16 +8,9 @@ import BlogService from "../../api/blog";
 import { getServerAssetUrl } from "../../utils/assetUrl";
 import { htmlToText } from "../../utils/htmlText";
 
-const OPTIONS = [
-  { value: "all", label: "All" },
-  { value: "technology", label: "Technology" },
-  { value: "business", label: "Business" },
-  { value: "health", label: "Health" },
-  { value: "lifestyle", label: "Lifestyle" },
-  { value: "education", label: "Education" },
-  { value: "entertainment", label: "Entertainment" },
-];
-
+// Sort newest-first by creation time (falls back to _id order).
+const byNewest = (a, b) =>
+  new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
 
 const Blog = () => {
   const navigate = useNavigate();
@@ -29,16 +22,35 @@ const Blog = () => {
   const fetchBlogs = useCallback(async () => {
     try {
       setLoading(true); setError(null);
-      const res = category === "all"
-        ? await BlogService.getAllBlogs(1, 12)
-        : await BlogService.getBlogsByCategory(category, 1, 12);
-      if (res.status === "Success") setBlogs(res.blogs || []);
+      // Fetch a large page so the derived category filters cover the whole catalog.
+      const res = await BlogService.getAllBlogs(1, 200);
+      if (res.status === "Success") setBlogs((res.blogs || []).slice().sort(byNewest));
       else setError(res.message || "Failed to fetch blogs");
     } catch (err) { setError(err.message || "Failed to fetch blogs"); }
     finally { setLoading(false); }
-  }, [category]);
+  }, []);
 
   useEffect(() => { fetchBlogs(); }, [fetchBlogs]);
+
+  // Filters are derived from categories that actually exist — any category an
+  // admin publishes under shows up automatically (no hardcoded list).
+  const categories = useMemo(() => {
+    const seen = new Map();
+    for (const b of blogs) {
+      const raw = (b.type || "").trim();
+      if (!raw) continue;
+      const key = raw.toLowerCase();
+      if (!seen.has(key)) seen.set(key, raw);
+    }
+    return Array.from(seen.entries())
+      .sort((a, b) => a[1].localeCompare(b[1]))
+      .map(([value, label]) => ({ value, label }));
+  }, [blogs]);
+
+  const visible = useMemo(() => {
+    if (category === "all") return blogs;
+    return blogs.filter((b) => (b.type || "").trim().toLowerCase() === category);
+  }, [blogs, category]);
 
   return (
     <div className="min-h-screen flex flex-col bg-cream text-ink">
@@ -61,19 +73,21 @@ const Blog = () => {
         <div className="my-10 md:my-12 border-t border-ink border-b border-b-line py-[18px] flex flex-wrap gap-x-8 gap-y-4 items-center justify-between">
           <div className="flex items-baseline gap-3.5">
             <h2 className="font-display text-[22px] m-0">Latest Blogs</h2>
-            {!loading && !error && <span className="font-mono text-[12px] text-muted2">{String(blogs.length).padStart(2, "0")} articles</span>}
+            {!loading && !error && <span className="font-mono text-[12px] text-muted2">{String(visible.length).padStart(2, "0")} articles</span>}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {OPTIONS.map((o) => {
-              const active = category === o.value;
-              return (
-                <button key={o.value} onClick={() => setCategory(o.value)}
-                  className={`h-10 px-4 rounded-xl border text-sm font-medium transition-all ${active ? "bg-ink text-cream border-ink" : "bg-transparent text-ink border-line hover:border-ink"}`}>
-                  {o.label}
-                </button>
-              );
-            })}
-          </div>
+          {!loading && !error && categories.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {[{ value: "all", label: "All" }, ...categories].map((o) => {
+                const active = category === o.value;
+                return (
+                  <button key={o.value} onClick={() => setCategory(o.value)}
+                    className={`h-10 px-4 rounded-xl border text-sm font-medium capitalize transition-all ${active ? "bg-ink text-cream border-ink" : "bg-transparent text-ink border-line hover:border-ink"}`}>
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {error ? (
@@ -84,7 +98,7 @@ const Blog = () => {
             secondaryLabel="Back to home"
             onSecondary={() => navigate("/")}
           />
-        ) : !loading && blogs.length === 0 ? (
+        ) : !loading && visible.length === 0 ? (
           <ErrorState
             variant="empty"
             title="No articles in this category yet"
@@ -93,8 +107,8 @@ const Blog = () => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-7 gap-y-14">
             {loading
-              ? Array.from({ length: 8 }).map((_, i) => <div key={i} className="aspect-[3/2] rounded-2xl border border-line bg-creamAlt animate-pulse" />)
-              : blogs.map((b) => (
+              ? Array.from({ length: 8 }).map((_, i) => <div key={i} className="aspect-[16/9] rounded-2xl border border-line bg-creamAlt animate-pulse" />)
+              : visible.map((b) => (
                   <Card key={b._id} id={b._id} title={b.name} description={htmlToText(b.content).slice(0, 110) + "…"}
                     category={b.type} likesCount={b.likesCount || 0} isLiked={b.likedByMe || false}
                     imageUrl={getServerAssetUrl(b.imageUrl || b.imageUrls?.thumbnail)} useOptimizedLoading />

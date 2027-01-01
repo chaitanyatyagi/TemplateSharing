@@ -1,9 +1,18 @@
 const Template = require("../model/templateModel");
 const Order = require("../model/orderModel");
 const multer = require("multer");
-const Jimp = require("jimp");
+const sharp = require("sharp");
 const path = require("path");
 const fs = require("fs");
+
+// Longest edge we store template images at. Big enough to stay crisp on retina
+// in both the card (4:3) and the detail gallery, small enough to keep pages fast
+// once encoded as WebP. We never upscale (withoutEnlargement), so smaller uploads
+// are stored as-is; aspect ratio is ALWAYS preserved (no cropping here) — the
+// 4:3 framing happens purely in CSS so a correctly-proportioned upload is shown
+// whole. Recommended upload ratio for template cover + gallery images: 4:3.
+const TEMPLATE_IMAGE_MAX_WIDTH = 1600;
+const TEMPLATE_IMAGE_QUALITY = 88;
 
 const templatesDir = path.join(__dirname, "../public/templates");
 // Private directory for the actual downloadable deliverables. NOT served by
@@ -49,10 +58,23 @@ const buildTemplateFileName = (originalname) => {
 // Unique, filesystem-safe name for a public template image. The timestamp +
 // random suffix prevents two uploads (or two templates) with the same original
 // filename from overwriting each other, and busts the browser cache on replace.
+// Output is always WebP, so we drop the original extension and append .webp.
 const safeImgName = (prefix, originalname) => {
-  const safe = String(originalname).replace(/[^a-zA-Z0-9._-]/g, "_");
-  return `${prefix}-${Date.now()}-${Math.round(Math.random() * 1e4)}-${safe}`;
+  const base = String(originalname)
+    .replace(/\.[^.]+$/, "")
+    .replace(/[^a-zA-Z0-9._-]/g, "_");
+  return `${prefix}-${Date.now()}-${Math.round(Math.random() * 1e4)}-${base}.webp`;
 };
+
+// Encode one uploaded image to a high-quality WebP, preserving aspect ratio and
+// honouring EXIF orientation (phone photos). No cropping — the container's CSS
+// aspect-ratio frames it. Returns nothing; writes the file to public/templates.
+const writeTemplateImage = (buffer, filename) =>
+  sharp(buffer)
+    .rotate()
+    .resize(TEMPLATE_IMAGE_MAX_WIDTH, null, { withoutEnlargement: true })
+    .webp({ quality: TEMPLATE_IMAGE_QUALITY })
+    .toFile(path.join(templatesDir, filename));
 
 exports.resizeImages = async (req, res, next) => {
   if (!req.files) return next();
@@ -65,41 +87,26 @@ exports.resizeImages = async (req, res, next) => {
     file.storedName = storedName;
   }
 
-  if (req.files["card_image"]) {
-    const mainImage = req.files["card_image"][0];
-    mainImage.filename = safeImgName("cover", mainImage.originalname);
-    await Jimp.read(mainImage.buffer)
-      .then((image) => {
-        return image
-          .resize(550, 550)
-          .quality(90)
-          .write(`public/templates/${mainImage.filename}`);
-      })
-      .catch((err) => {
-        console.log(err);
-        next(err);
-      });
-  }
+  try {
+    if (req.files["card_image"]) {
+      const mainImage = req.files["card_image"][0];
+      mainImage.filename = safeImgName("cover", mainImage.originalname);
+      await writeTemplateImage(mainImage.buffer, mainImage.filename);
+    }
 
-  if (req.files["template_images"]) {
-    await Promise.all(
-      req.files["template_images"].map(async (file, index) => {
-        file.filename = safeImgName(`template-${index}`, file.originalname);
-        await Jimp.read(file.buffer)
-          .then((image) => {
-            return image
-              .resize(550, 550)
-              .quality(90)
-              .write(`public/templates/${file.filename}`);
-          })
-          .catch((err) => {
-            console.log(err);
-            next(err);
-          });
-      })
-    );
+    if (req.files["template_images"]) {
+      await Promise.all(
+        req.files["template_images"].map(async (file, index) => {
+          file.filename = safeImgName(`template-${index}`, file.originalname);
+          await writeTemplateImage(file.buffer, file.filename);
+        })
+      );
+    }
+    next();
+  } catch (err) {
+    console.error("Template image processing failed:", err);
+    next(err);
   }
-  next();
 };
 
 exports.getTemplateById = async (req, res) => {
@@ -128,7 +135,7 @@ exports.getAllTemplates = async (req, res) => {
   try {
     // Non-admins never see drafts.
     const filter = req.role === "admin" ? {} : { status: { $ne: "draft" } };
-    const templates = await Template.find(filter);
+    const templates = await Template.find(filter).sort({ createdAt: -1 });
     return res.status(200).json({
       status: "Success",
       templates,
@@ -149,7 +156,7 @@ exports.getAllTemplatesByCategory = async (req, res) => {
     const filter = { template_category: req.body.template_category };
     // Non-admins never see drafts.
     if (req.role !== "admin") filter.status = { $ne: "draft" };
-    const templates = await Template.find(filter);
+    const templates = await Template.find(filter).sort({ createdAt: -1 });
     return res.status(200).json({
       status: "Success",
       templates,

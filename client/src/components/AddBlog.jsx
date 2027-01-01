@@ -184,17 +184,21 @@ const AddBlog = ({ activeMenu, setActiveMenu }) => {
 
             <div className="flex flex-col gap-2 sm:max-w-xs">
               <label className="text-ink font-semibold">Category</label>
-              <select
+              <input
+                type="text"
                 name="type"
+                list="blog-category-suggestions"
                 value={formData.type}
                 onChange={handleInputChange}
+                placeholder="Type any category (e.g. technology)"
                 className="w-full border border-ink bg-cream px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-terracotta capitalize"
-              >
-                <option value="">Select category</option>
+              />
+              <datalist id="blog-category-suggestions">
                 {CATEGORIES.map((c) => (
-                  <option key={c} value={c} className="capitalize">{c}</option>
+                  <option key={c} value={c} />
                 ))}
-              </select>
+              </datalist>
+              <span className="text-xs text-muted2">Pick a suggestion or enter your own — it becomes a filter on the blog page.</span>
             </div>
 
             <div className="flex flex-col gap-2">

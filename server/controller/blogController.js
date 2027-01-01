@@ -86,9 +86,12 @@ exports.processAndOptimizeImages = async (req, res, next) => {
           throw err;
         }),
 
-      // Medium size (800px width) WebP
+      // Hero size (1600px width) WebP — crisp on retina for the article banner.
+      // Aspect ratio is preserved (no crop); the 16:9 framing is done in CSS so a
+      // correctly-proportioned upload is shown whole. Recommended upload: 16:9.
       sharp(req.file.buffer)
-        .resize(800, null, { withoutEnlargement: true })
+        .rotate()
+        .resize(1600, null, { withoutEnlargement: true })
         .webp({ quality: 85 })
         .toFile(path.join(blogsDir, `${filename}-medium.webp`))
         .then(() => console.log("Medium WebP saved"))
@@ -97,10 +100,12 @@ exports.processAndOptimizeImages = async (req, res, next) => {
           throw err;
         }),
 
-      // Thumbnail (300px width) WebP
+      // Card size (900px width) WebP — aspect ratio preserved (NOT a square crop)
+      // so blog cards show the whole image, framed to 16:9 by CSS.
       sharp(req.file.buffer)
-        .resize(300, 300, { fit: "cover" })
-        .webp({ quality: 80 })
+        .rotate()
+        .resize(900, null, { withoutEnlargement: true })
+        .webp({ quality: 82 })
         .toFile(path.join(blogsDir, `${filename}-thumbnail.webp`))
         .then(() => console.log("Thumbnail WebP saved"))
         .catch(err => {

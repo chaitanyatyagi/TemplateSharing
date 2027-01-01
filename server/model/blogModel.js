@@ -19,10 +19,12 @@ const blogSchema = new mongoose.Schema({
         type: String,
         default: ""
     },
+    // Category. Free-form: admins may publish under any category they type, and
+    // the public filters are derived from whatever categories actually exist.
     type: {
         type: String,
         required: true,
-        enum: ["technology", "business", "health", "lifestyle", "education", "entertainment"],
+        trim: true,
         default: "technology"
     },
     // Publish state. Drafts are visible to admins only, never in public listings.

@@ -1,10 +1,13 @@
+import { useEffect } from "react";
 import { SnackbarProvider } from "notistack";
 import { Routes, Route, BrowserRouter as Router } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import { FavoritesProvider } from "./context/FavoritesContext";
 import ProtectedRoute from "./components/ProtectedRoute";
+import ScrollToTop from "./components/ScrollToTop";
 import LoginPromoPopup from "./components/LoginPromoPopup";
+import { recordVisit } from "./api/visit";
 import Home from "./pages/User/Home";
 import Admin from "./pages/Admin/Admin";
 import Login from "./pages/User/Login";
@@ -19,6 +22,10 @@ import NotFound from './pages/User/NotFound';
 import './index.css'
 
 function App() {
+  useEffect(() => {
+    recordVisit();
+  }, []);
+
   return (
     <SnackbarProvider
       anchorOrigin={{ vertical: "top", horizontal: "center" }}
@@ -26,6 +33,7 @@ function App() {
       maxSnack={3}
       preventDuplicate>
       <Router>
+        <ScrollToTop />
         <AuthProvider>
           <FavoritesProvider>
             <CartProvider>

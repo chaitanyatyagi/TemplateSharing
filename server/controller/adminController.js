@@ -2,6 +2,7 @@ const User = require("../model/userModel");
 const Order = require("../model/orderModel");
 const Template = require("../model/templateModel");
 const Blog = require("../model/blogModel");
+const Visit = require("../model/visitModel");
 
 exports.testAdmin = async (req, res) => {
   return res.status(200).json({
@@ -57,6 +58,8 @@ exports.getDashboardStats = async (req, res) => {
       monthlyBlogs,
       revenueAgg,
       monthlyRevenueAgg,
+      totalVisits,
+      uniqueVisitorIds,
     ] = await Promise.all([
       User.countDocuments(),
       User.countDocuments({ createdAt: { $gte: startOfMonth } }),
@@ -80,10 +83,14 @@ exports.getDashboardStats = async (req, res) => {
         },
         { $group: { _id: null, total: { $sum: "$orderAmount" } } },
       ]),
+      // Visits: total sessions recorded, and distinct anonymous visitors.
+      Visit.countDocuments(),
+      Visit.distinct("visitorId"),
     ]);
 
     const totalRevenue = revenueAgg[0]?.total || 0;
     const monthlyRevenue = monthlyRevenueAgg[0]?.total || 0;
+    const uniqueVisits = Array.isArray(uniqueVisitorIds) ? uniqueVisitorIds.length : 0;
 
     return res.status(200).json({
       status: "Success",
@@ -98,6 +105,8 @@ exports.getDashboardStats = async (req, res) => {
         monthlyTemplates,
         totalBlogs,
         monthlyBlogs,
+        totalVisits,
+        uniqueVisits,
         ordersPerUserRatio: totalUsers
           ? Number(((totalOrders / totalUsers) * 100).toFixed(1))
           : 0,

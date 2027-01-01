@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, IndianRupee, ShoppingBag, Users, Percent, LayoutTemplate, Newspaper } from "lucide-react";
+import { AlertCircle, IndianRupee, ShoppingBag, Users, Percent, LayoutTemplate, Newspaper, Eye, UserCheck } from "lucide-react";
 import { getDashboardStats } from "../../api/admin";
 
 const Dashboard = () => {
@@ -18,6 +18,8 @@ const Dashboard = () => {
     { title: "Total Revenue", value: `₹${stats.totalRevenue}`, subtitle: "This month", subValue: `₹${stats.monthlyRevenue}`, Icon: IndianRupee },
     { title: "Total Orders", value: stats.totalOrders, subtitle: "This month", subValue: stats.monthlyOrders, Icon: ShoppingBag },
     { title: "Total Users", value: stats.totalUsers, subtitle: "This month", subValue: stats.monthlyUsers, Icon: Users },
+    { title: "Website Visits", value: stats.totalVisits ?? 0, subtitle: "Unique visitors", subValue: stats.uniqueVisits ?? 0, Icon: Eye },
+    { title: "Unique Visitors", value: stats.uniqueVisits ?? 0, subtitle: "Total visits", subValue: stats.totalVisits ?? 0, Icon: UserCheck },
     { title: "Orders / Users", value: `${stats.ordersPerUserRatio}%`, subtitle: "Orders per registered user", subValue: "—", Icon: Percent },
     { title: "Total Templates", value: stats.totalTemplates, subtitle: "This month", subValue: stats.monthlyTemplates, Icon: LayoutTemplate },
     { title: "Total Blogs", value: stats.totalBlogs, subtitle: "This month", subValue: stats.monthlyBlogs, Icon: Newspaper },
@@ -52,7 +54,7 @@ const Dashboard = () => {
                 </div>
               );
             })
-          : Array.from({ length: 6 }).map((_, i) => (
+          : Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="p-[26px] border-r border-b border-line bg-cream h-[180px] animate-pulse" />
             ))}
       </div>

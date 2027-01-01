@@ -15,7 +15,7 @@ const Cart = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { items, removeItem, clear } = useCart();
-  const { subtotal, gst, platformFee, total, paidUnits } = computeOrderTotals(items);
+  const { subtotal, gst, total } = computeOrderTotals(items);
 
   const [step, setStep] = useState("cart"); // cart | checkout | success | failed
   const [billing, setBilling] = useState(emptyBilling);
@@ -49,18 +49,12 @@ const Cart = () => {
 
   const changeBilling = (e) => setBilling((p) => ({ ...p, [e.target.name]: e.target.value }));
 
-  // Shared price breakdown rows (GST + platform fee only shown on paid orders).
+  // Shared price breakdown rows (GST only shown on paid orders).
   const breakdown = (
     <div className="flex flex-col gap-2.5">
       <div className="flex justify-between text-sm text-muted2"><span>Subtotal</span><span className="font-mono text-ink">₹{subtotal.toFixed(2)}</span></div>
       {total > 0 && (
-        <>
-          <div className="flex justify-between text-sm text-muted2"><span>GST (18%)</span><span className="font-mono text-ink">₹{gst.toFixed(2)}</span></div>
-          <div className="flex justify-between text-sm text-muted2">
-            <span>Platform fee <span className="text-faint">(₹{3} × {paidUnits})</span></span>
-            <span className="font-mono text-ink">₹{platformFee.toFixed(2)}</span>
-          </div>
-        </>
+        <div className="flex justify-between text-sm text-muted2"><span>GST (18%)</span><span className="font-mono text-ink">₹{gst.toFixed(2)}</span></div>
       )}
     </div>
   );
@@ -149,7 +143,7 @@ const Cart = () => {
     return (
       <div className="min-h-screen flex flex-col bg-cream text-ink">
         <Navbar />
-        <div className="flex-1 flex flex-col items-center justify-center text-center px-5 gap-4 animate-rise">
+        <div className="flex-1 flex flex-col items-center justify-center text-center px-5 py-24 md:py-32 gap-4 animate-rise">
           <ShoppingCart size={40} className="text-terracotta" />
           <h2 className="font-display text-[36px] leading-none m-0">Your cart is empty</h2>
           <p className="text-bodytext m-0">Add some templates to get started.</p>

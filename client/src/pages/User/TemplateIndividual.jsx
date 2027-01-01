@@ -156,7 +156,7 @@ const TemplateIndividual = () => {
         <div className="mt-14 md:mt-24 grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-x-[72px] gap-y-10 border-t border-ink pt-10">
           <div>
             <div className="font-mono text-[12px] font-medium text-terracotta tracking-[.08em] mb-3.5">01</div>
-            <h2 className="font-display text-[27px] mb-3.5 m-0">About this template</h2>
+            <h2 className="font-display text-[27px] mb-3.5 m-0">About</h2>
             <p className="text-bodytext text-[17px] leading-[1.7] whitespace-pre-line m-0">{template.template_description}</p>
           </div>
           {included.length > 0 && (

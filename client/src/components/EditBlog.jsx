@@ -226,17 +226,20 @@ const EditBlog = ({ setActiveMenu }) => {
 
             <div className="flex flex-col gap-2 sm:max-w-xs">
               <label className="text-ink font-semibold">Category</label>
-              <select
+              <input
+                type="text"
                 name="type"
+                list="blog-category-suggestions-edit"
                 value={formData.type}
                 onChange={handleInputChange}
+                placeholder="Type any category (e.g. technology)"
                 className="w-full border border-ink bg-cream px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-terracotta capitalize"
-              >
-                <option value="">Select category</option>
+              />
+              <datalist id="blog-category-suggestions-edit">
                 {CATEGORIES.map((c) => (
-                  <option key={c} value={c} className="capitalize">{c}</option>
+                  <option key={c} value={c} />
                 ))}
-              </select>
+              </datalist>
             </div>
 
             <div className="flex flex-col gap-2">
